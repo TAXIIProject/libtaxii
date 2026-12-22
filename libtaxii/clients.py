@@ -429,8 +429,14 @@ class VerifiableHTTPSConnection(six.moves.http_client.HTTPSConnection):
         elif python_version == (2, 7) or six.PY3:
             if hasattr(ssl, "create_default_context"):
                 self.context = ssl.create_default_context(
-                    ssl.Purpose.SERVER_AUTH if verify_server else ssl.Purpose.CLIENT_AUTH,
+                    ssl.Purpose.SERVER_AUTH,
                     cafile=ca_certs)
+
+                if not verify_server:
+                    # This is a client connection, so the context must be a
+                    # client context. Skip verification as requested.
+                    self.context.check_hostname = False
+                    self.context.verify_mode = ssl.CERT_NONE
 
                 if cert_file or key_file:
                     self.context.load_cert_chain(
